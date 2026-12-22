@@ -1,0 +1,6 @@
+# Private: calendar feed link and course data
+.env*
+*.ics
+private/
+
+node_modules/
