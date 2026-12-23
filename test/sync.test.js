@@ -29,6 +29,15 @@ test('saves items and records the successful sync', async () => {
   assert.deepEqual(await state(), { source: 'canvas', last_attempt: 'T1', last_success: 'T1', error: null });
 });
 
+test('a changed date keeps the old one, and later syncs do not lose it', async () => {
+  await syncFeed(db, URL, 'T1', replies(feed([1, '20260904', 'HW 1'])));
+  await syncFeed(db, URL, 'T2', replies(feed([1, '20260906', 'HW 1'])));
+  await syncFeed(db, URL, 'T3', replies(feed([1, '20260906', 'HW 1'])));
+  const [item] = await items();
+  assert.deepEqual([item.due, item.previous_due, item.due_changed_at], ['2026-09-06', '2026-09-04', 'T2']);
+  assert.deepEqual([item.first_seen, item.last_seen], ['T1', 'T3']);
+});
+
 test('a sync never undoes "done" and never deletes an item', async () => {
   await syncFeed(db, URL, 'T1', replies(feed([1, '20260904', 'HW 1'], [2, '20260911', 'HW 2'])));
   await db.prepare('UPDATE items SET done = 1').run();

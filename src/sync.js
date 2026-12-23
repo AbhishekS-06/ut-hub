@@ -7,6 +7,8 @@ const SAVE_ITEMS = `
          value ->> 'timeConfirmed', value ->> 'url', ?2, ?2
   FROM json_each(?1) WHERE true
   ON CONFLICT (id) DO UPDATE SET
+    previous_due = CASE WHEN due <> excluded.due THEN due ELSE previous_due END,
+    due_changed_at = CASE WHEN due <> excluded.due THEN excluded.last_seen ELSE due_changed_at END,
     course = excluded.course, title = excluded.title, kind = excluded.kind, due = excluded.due,
     time_confirmed = excluded.time_confirmed, url = excluded.url, last_seen = excluded.last_seen`;
 
