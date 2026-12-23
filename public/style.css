@@ -20,6 +20,8 @@
 .c5 { --class: light-dark(#08717d, #5fd0de) }
 .c6 { --class: light-dark(#8a4b2a, #e0a585) }
 
+/* Keeps the page from shifting when only one view needs a scrollbar. */
+html { scrollbar-gutter: stable }
 * { box-sizing: border-box }
 ::selection { background: var(--accent); color: var(--on-accent) }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
