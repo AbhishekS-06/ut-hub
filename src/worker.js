@@ -1,4 +1,5 @@
 import { isSignedIn, signIn } from './auth.js';
+import { listItems } from './items.js';
 import { syncFeed } from './sync.js';
 
 const HEADERS = {
@@ -38,6 +39,9 @@ export default {
     }
     // Everything below this line is private.
     if (!(await isSignedIn(request, env.SIGN_IN_CODE))) return signInPage();
+    if (new URL(request.url).pathname === '/api/items') {
+      return Response.json(await listItems(env.DB), { headers: { 'Cache-Control': 'no-store' } });
+    }
     return page('<p>You are signed in. The list comes next.</p>');
   },
   scheduled: (_event, env) => syncFeed(env.DB, env.CANVAS_FEED_URL),

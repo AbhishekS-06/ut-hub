@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { getPlatformProxy } from 'wrangler';
 import { syncFeed } from '../src/sync.js';
+import worker from '../src/worker.js';
 
 const URL = 'https://canvas.example/secret-token.ics';
 const feed = (...items) => ['BEGIN:VCALENDAR', ...items.flatMap(([id, due, title]) => [
@@ -69,4 +70,27 @@ test('tells Canvas which program is asking, because it refuses requests that do 
     return new Response(feed([1, '20260904', 'HW 1']));
   });
   assert.ok(headers.get('User-Agent'));
+});
+
+test('the app gets the list in date order without office hours, and when it was last updated', async () => {
+  const env = { DB: db, SIGN_IN_CODE: 'a-made-up-code-for-tests-only-0123456789' };
+  const get = (cookie) => worker.fetch(new Request('https://hub.example/api/items', { headers: { Cookie: cookie } }), env);
+  await syncFeed(db, URL, 'T1', replies(feed([1, '20260911', 'HW 2'], [2, '20260904', 'HW 1'], [3, '20260901', 'Office Hours'])));
+  await syncFeed(db, URL, 'T2', replies(feed([1, '20260912', 'HW 2'])));
+  await assert.rejects(syncFeed(db, URL, 'T3', replies('no', 500)));
+
+  const response = await get(`__Host-code=${env.SIGN_IN_CODE}`);
+  assert.equal(response.headers.get('Cache-Control'), 'no-store');
+  const item = { course: 'ABC 101', kind: 'assignment', time_confirmed: 1, url: null, done: 0 };
+  assert.deepEqual(await response.json(), {
+    items: [
+      { ...item, id: 'event-assignment-2', title: 'HW 1', due: '2026-09-04', previous_due: null },
+      { ...item, id: 'event-assignment-1', title: 'HW 2', due: '2026-09-12', previous_due: '2026-09-11' },
+    ],
+    sync: { last_success: 'T2', error: 'Canvas answered with error 500' },
+  });
+
+  const refused = await get('__Host-code=wrong');
+  assert.equal(refused.status, 401);
+  assert.doesNotMatch(await refused.text(), /HW 1/);
 });
