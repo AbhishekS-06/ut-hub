@@ -1,3 +1,5 @@
+const EXAM = /\b(mid-?term|exam|examination|quiz|test)\b|^final$/i;
+
 const unescape = (text) => text.replace(/\\([\\,;nN])/g, (_, c) => (c === 'n' || c === 'N' ? '\n' : c));
 
 function parseDate(value) {
@@ -15,11 +17,15 @@ function toItem(block) {
   const isAssignment = id.startsWith('event-assignment');
   const due = parseDate(get('DTSTART'));
 
+  let kind = isAssignment ? 'assignment' : 'event';
+  if (/office hours/i.test(title)) kind = 'office-hours';
+  else if (EXAM.test(title)) kind = 'exam';
+
   return {
     id,
     course: course ?? null,
     title,
-    kind: isAssignment ? 'assignment' : 'event',
+    kind,
     due,
     url: get('URL') ?? null,
   };

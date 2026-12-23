@@ -33,6 +33,20 @@ test('folded lines and escaped characters are restored', () => {
   assert.equal(item.due, '2026-10-01T17:15:00Z');
 });
 
+test('office hours before an exam are not an exam', () => {
+  const [item] = parseFeed(feed(event(
+    'UID:event-calendar-event-5', 'DTSTART:20261208T170000Z', 'SUMMARY:Final Exam - TA Office Hours [ABC 101]',
+  )));
+  assert.equal(item.kind, 'office-hours');
+});
+
+test('final project is an assignment, not an exam', () => {
+  const [item] = parseFeed(feed(event(
+    'UID:event-assignment-6', 'DTSTART;VALUE=DATE:20261201', 'SUMMARY:Final Project [ABC 101]',
+  )));
+  assert.equal(item.kind, 'assignment');
+});
+
 test('an empty calendar is valid', () => {
   assert.deepEqual(parseFeed(feed()), []);
 });
