@@ -44,3 +44,20 @@ test('a sync never undoes "done" and never deletes an item', async () => {
   await syncFeed(db, URL, 'T2', replies(feed([1, '20260904', 'HW 1'])));
   assert.deepEqual((await items()).map((i) => [i.done, i.last_seen]), [[1, 'T2'], [1, 'T1']]);
 });
+
+test('a failed sync keeps the data and last success, and never records the private link', async () => {
+  await syncFeed(db, URL, 'T1', replies(feed([1, '20260904', 'HW 1'])));
+  const failures = [
+    [replies('no', 500), /500/],
+    [replies('<html>Log in</html>'), /not a complete calendar/],
+    [async () => { throw new Error(`cannot reach ${URL}`); }, /reach Canvas/],
+  ];
+  for (const [fetcher, message] of failures) {
+    await assert.rejects(syncFeed(db, URL, 'T2', fetcher), (e) => message.test(e.message) && !e.message.includes('secret'));
+    const s = await state();
+    assert.deepEqual([s.last_attempt, s.last_success], ['T2', 'T1']);
+    assert.match(s.error, message);
+    assert.doesNotMatch(s.error, /secret/);
+  }
+  assert.equal((await items()).length, 1);
+});

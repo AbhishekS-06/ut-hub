@@ -14,13 +14,33 @@ const SAVE_ITEMS = `
 
 const SAVE_SUCCESS = `
   INSERT INTO sync_state (source, last_attempt, last_success) VALUES ('canvas', ?1, ?1)
-  ON CONFLICT (source) DO UPDATE SET last_attempt = ?1, last_success = ?1`;
+  ON CONFLICT (source) DO UPDATE SET last_attempt = ?1, last_success = ?1, error = NULL`;
+
+const SAVE_FAILURE = `
+  INSERT INTO sync_state (source, last_attempt, error) VALUES ('canvas', ?1, ?2)
+  ON CONFLICT (source) DO UPDATE SET last_attempt = ?1, error = ?2`;
+
+async function download(url, fetcher) {
+  let response;
+  try {
+    response = await fetcher(url, { signal: AbortSignal.timeout(30_000) });
+  } catch {
+    // The original error can contain the private link.
+    throw new Error('Could not reach Canvas');
+  }
+  if (!response.ok) throw new Error(`Canvas answered with error ${response.status}`);
+  return response.text();
+}
 
 export async function syncFeed(db, url, now = new Date().toISOString(), fetcher = fetch) {
-  const response = await fetcher(url);
-  const items = parseFeed(await response.text());
-  await db.batch([
-    db.prepare(SAVE_ITEMS).bind(JSON.stringify(items), now),
-    db.prepare(SAVE_SUCCESS).bind(now),
-  ]);
+  try {
+    const items = parseFeed(await download(url, fetcher));
+    await db.batch([
+      db.prepare(SAVE_ITEMS).bind(JSON.stringify(items), now),
+      db.prepare(SAVE_SUCCESS).bind(now),
+    ]);
+  } catch (error) {
+    await db.prepare(SAVE_FAILURE).bind(now, error.message).run();
+    throw error;
+  }
 }
