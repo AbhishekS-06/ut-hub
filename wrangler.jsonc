@@ -3,8 +3,7 @@
   "name": "ut-hub",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
-  // No public address until sign-in exists.
-  "workers_dev": false,
+  "workers_dev": true,
   "preview_urls": false,
   "triggers": { "crons": ["*/30 * * * *"] },
   "observability": { "enabled": true },
