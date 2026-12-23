@@ -1,38 +1,94 @@
-:root { color-scheme: light dark; --text: light-dark(#1d1b19, #f2efec); --quiet: light-dark(#68625c, #aaa39c);
-  --line: light-dark(#e4dfda, #35312e); --accent: light-dark(#a84c00, #ff9a52); --back: light-dark(#fff, #181614) }
+:root {
+  color-scheme: light dark;
+  --back: light-dark(#f3f4f6, #0f1113);
+  --card: light-dark(#fff, #1a1d21);
+  --text: light-dark(#16191d, #eef0f2);
+  --quiet: light-dark(#5a626c, #a0a8b2);
+  --line: light-dark(#e3e6ea, #2b3036);
+  --accent: light-dark(#b34f00, #ff9d57);
+  --on-accent: light-dark(#fff, #241000);
+  --late: light-dark(#c0242c, #ff8a88);
+  --class: var(--quiet);
+  accent-color: var(--accent);
+}
+/* One color per class. Red is left out because it means overdue. */
+.c0 { --class: light-dark(#1f5fd0, #82b1ff) }
+.c1 { --class: light-dark(#18763b, #6fd593) }
+.c2 { --class: light-dark(#7b3fcf, #c3a1ff) }
+.c3 { --class: light-dark(#7a5c00, #e2c04c) }
+.c4 { --class: light-dark(#b3237a, #ff8fca) }
+.c5 { --class: light-dark(#08717d, #5fd0de) }
+.c6 { --class: light-dark(#8a4b2a, #e0a585) }
+
 * { box-sizing: border-box }
-body { font: 1rem/1.45 system-ui; color: var(--text); background: var(--back); max-width: 38rem; margin: 0 auto;
-  padding: 1.5rem max(1rem, env(safe-area-inset-left)) 3rem }
-h1 { font-size: 1.5rem; margin: 0 }
-h2, summary { font-size: 1.1rem; font-weight: 700; margin: 2rem 0 .25rem }
+::selection { background: var(--accent); color: var(--on-accent) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+body { font: 1rem/1.4 system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--text); background: var(--back);
+  max-width: 36rem; margin: 0 auto; padding: 2rem 1rem 4rem; -webkit-text-size-adjust: 100% }
+h1 { font-size: 1.75rem; line-height: 1.15; letter-spacing: -.02em; margin: 0; text-wrap: balance }
+h2, summary { font-size: 1.125rem; font-weight: 700; margin: 2rem .25rem .5rem }
 p { margin: 0 }
-ul { list-style: none; margin: 0; padding: 0 }
-li { display: flex; padding: .75rem 0; border-top: 1px solid var(--line) }
-li:first-child { border-top: 0 }
-.title { font-weight: 600; color: inherit; overflow-wrap: anywhere }
-a.title { text-decoration-color: var(--quiet); text-underline-offset: .2em }
-#status, .course, .when, .empty { color: var(--quiet); font-size: .9rem }
-.overdue h2, .overdue .when, .course.exam { color: var(--accent) }
-label:has([type=checkbox]) { flex: none; width: 2.75rem; min-height: 2.75rem; display: grid; place-items: center start; cursor: pointer }
-[type=checkbox] { width: 1.4rem; height: 1.4rem; margin: 0; padding: 0; accent-color: var(--accent) }
-li:has(:checked) .title { text-decoration: line-through; color: var(--quiet) }
+button, input { font: inherit; color: inherit }
+button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-color: transparent }
+[hidden] { display: none !important }
+
 /* Pinned so a failed save is seen from anywhere in the list. */
-#status { position: sticky; top: 0; z-index: 1; background: var(--back); padding: .25rem 0 }
-nav { display: flex; gap: .5rem; margin-top: .75rem }
-nav button { flex: 1 }
-nav button, .month button, #days button { min-height: 2.75rem; margin: 0; color: inherit; background: none;
-  border: 1px solid var(--line); border-radius: .5rem; cursor: pointer }
-nav [aria-pressed=true], #days [aria-pressed=true] { background: var(--line) }
-.month { display: flex; align-items: center; justify-content: space-between; margin: 1.5rem 0 .5rem }
+#status { position: sticky; top: 0; z-index: 1; background: var(--back); color: var(--quiet); font-size: .875rem; margin-top: .25rem; padding: .25rem 0 }
+.error, #status.error { color: var(--late); font-weight: 600 }
+
+nav { display: flex; gap: 2px; margin-top: .75rem; padding: 3px; background: var(--line); border-radius: .75rem }
+nav button { flex: 1; min-height: 2.75rem; border-radius: .5625rem; color: var(--quiet); font-weight: 600; transition: background .18s ease-out }
+nav button:hover { color: var(--text) }
+nav [aria-pressed=true] { background: light-dark(#fff, #49515b); color: var(--text) }
+
+ul, .empty, .month-card { background: var(--card); border-radius: .875rem }
+ul { list-style: none; margin: 0; padding: 0 }
+.empty { color: var(--quiet); padding: 1rem }
+li { display: flex; padding: .75rem 1rem .875rem 0 }
+li + li { border-top: 1px solid var(--line) }
+li > div { min-width: 0; flex: 1 }
+li label { flex: none; width: 3.5rem; display: grid; place-items: center; cursor: pointer }
+.title { display: block; font-weight: 600; margin: .25rem 0 .125rem; color: inherit; text-decoration: none; overflow-wrap: anywhere; transition: color .18s ease-out }
+a.title:hover { text-decoration: underline; text-underline-offset: .2em }
+.when { color: var(--quiet); font-size: .875rem; text-wrap: balance }
+.overdue h2, .overdue .when { color: var(--late) }
+.tag { display: inline-block; font-size: .8125rem; font-weight: 600; line-height: 1.5; padding: 0 .5rem; margin-right: .375rem; border-radius: .375rem;
+  color: var(--class); background: color-mix(in srgb, var(--class) 11%, var(--card)) }
+.tag.exam { color: var(--card); background: var(--class) }
+
+[type=checkbox] { appearance: none; width: 1.5rem; height: 1.5rem; margin: 0; border: 2px solid var(--class); border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer; transition: background .18s ease-out }
+[type=checkbox]::after { content: ''; width: .375rem; height: .6875rem; margin-top: -.1875rem; border: solid var(--card); border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg); opacity: 0 }
+[type=checkbox]:checked { background: var(--class) }
+[type=checkbox]:checked::after { opacity: 1 }
+[type=checkbox]:hover:not(:checked) { background: color-mix(in srgb, var(--class) 18%, transparent) }
+[type=checkbox]:disabled { opacity: .5 }
+li:has(:checked) .title { text-decoration: line-through; color: var(--quiet) }
+summary { cursor: pointer; padding: .5rem 0; color: var(--quiet) }
+
+.month-card { margin-top: 1rem; padding: .5rem .5rem .75rem }
+.month { display: flex; align-items: center; justify-content: space-between }
 .month h2 { margin: 0 }
-.month button { width: 2.75rem }
-.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px }
-.weekdays { text-align: center; color: var(--quiet); font-size: .9rem }
-#days button { min-height: 3.25rem; padding: .3rem 0; border-color: transparent }
-#days [aria-current] { font-weight: 700; border-color: var(--accent) }
-.marks { display: flex; justify-content: center; gap: 3px; height: 6px; margin-top: 4px }
-.marks i { width: 6px; height: 6px; border-radius: 50%; background: var(--text) }
-.marks .exam { background: var(--accent) }
-.marks .done { background: none; border: 1px solid var(--quiet) }
-form { max-width: 22rem; margin-top: 2rem }
-input, button { font: inherit; width: 100%; padding: .6rem; margin-top: .5rem }
+.month button { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 50%; color: var(--accent) }
+.month button:hover, #days button:hover .number { background: var(--line) }
+svg { width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round }
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) }
+.weekdays { text-align: center; color: var(--quiet); font-size: .8125rem; font-weight: 600; padding: .25rem 0 }
+#days button { min-height: 3.25rem; padding: .125rem 0; display: flex; flex-direction: column; align-items: center; gap: .1875rem; border-radius: .5rem }
+.number { width: 2.25rem; height: 2.25rem; display: grid; place-items: center; border-radius: 50%; transition: background .18s ease-out }
+#days [aria-current] .number { color: var(--accent); font-weight: 700 }
+#days [aria-pressed=true] .number { background: var(--accent); color: var(--on-accent); font-weight: 700 }
+.marks { display: flex; justify-content: center; gap: 3px; height: 6px }
+.marks i { width: 6px; height: 6px; border-radius: 3px; background: var(--class) }
+.marks .exam { width: 14px }
+.marks .done { background: none; border: 1.5px solid var(--class); opacity: .7 }
+
+form { max-width: 22rem; margin-top: 1.5rem }
+form label { font-weight: 600 }
+form input { width: 100%; min-height: 3rem; padding: 0 .875rem; margin: .375rem 0 .75rem; background: var(--card); border: 1px solid var(--quiet); border-radius: .75rem }
+form button { width: 100%; min-height: 3rem; border-radius: .75rem; background: var(--accent); color: var(--on-accent); font-weight: 600 }
+form button:hover { filter: brightness(1.08) }
+form .error { margin-bottom: .75rem }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }

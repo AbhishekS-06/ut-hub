@@ -55,8 +55,19 @@ export const when = (due) => (hasTime(due)
   ? new Date(due).toLocaleString('en-US', { ...DAY, hour: 'numeric', minute: '2-digit', timeZone: ZONE })
   : new Date(due).toLocaleDateString('en-US', { ...DAY, timeZone: 'UTC' }));
 
-export const details = (item) => [
-  when(item.due),
+const time = (due) => (hasTime(due)
+  ? new Date(due).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: ZONE })
+  : 'No set time');
+
+// Items arrive oldest first, so a class keeps its color when new ones start later.
+// shortcut: 7 colors, so the 8th class repeats the first; add more to style.css if one semester has that many.
+export function classColors(items) {
+  const courses = [...new Set(items.map((item) => item.course).filter(Boolean))];
+  return new Map(courses.map((course, i) => [course, i % 7]));
+}
+
+export const details = (item, sameDay = false) => [
+  sameDay ? time(item.due) : when(item.due),
   item.previous_due && `moved from ${when(item.previous_due)}`,
   !item.time_confirmed && 'time not confirmed',
 ].filter(Boolean).join(' · ');

@@ -16,28 +16,31 @@ const page = (body, status = 200) => new Response(`<!doctype html>
 <meta name="robots" content="noindex">
 <title>UT Deadline Hub</title>
 <link rel="stylesheet" href="/style.css">
-<h1>UT Deadline Hub</h1>
 ${body}`, { status, headers: HEADERS });
 
-const signInPage = (error = '') => page(`<form method="post" action="/sign-in">
+const signInPage = (error = '') => page(`<h1>UT Deadline Hub</h1>
+<form method="post" action="/sign-in">
   <label for="code">Password</label>
   <input id="code" name="code" type="password" autocomplete="current-password" required autofocus>
-  ${error && `<p role="alert">${error}</p>`}
+  ${error && `<p class="error" role="alert">${error}</p>`}
   <button>Sign in</button>
 </form>`, 401);
 
-const LIST = `<p id="status" role="status">Loading…</p>
+const LIST = `<h1 id="today">UT Deadline Hub</h1>
+<p id="status" role="status">Loading…</p>
 <nav><button id="show-list" aria-pressed="true">List</button><button id="show-calendar" aria-pressed="false">Calendar</button></nav>
 <main>
   <div id="list"></div>
   <div id="calendar" hidden>
+    <div class="month-card">
     <div class="month">
-      <button id="previous" aria-label="Previous month">‹</button>
+      <button id="previous" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <h2 id="month" aria-live="polite"></h2>
-      <button id="next" aria-label="Next month">›</button>
+      <button id="next" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <div class="grid weekdays" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
     <div id="days" class="grid"></div>
+    </div>
     <section id="day"></section>
   </div>
 </main>

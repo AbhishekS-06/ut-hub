@@ -1,4 +1,4 @@
-import { ago, byDay, details, group, monthDays, moveMonth, todayIn, when } from './list.js';
+import { ago, byDay, classColors, details, group, monthDays, moveMonth, todayIn, when } from './list.js';
 
 const HEADINGS = { overdue: 'Overdue', today: 'Today', week: 'Next 7 days', done: 'Done' };
 const EMPTY = { today: 'Nothing due today.', week: 'Nothing due in the next 7 days.' };
@@ -7,6 +7,7 @@ const list = $('#list');
 const status = $('#status');
 
 let items = [];
+let colors = new Map();
 let selected = todayIn();
 
 function element(tag, text = '', className = '') {
@@ -15,6 +16,13 @@ function element(tag, text = '', className = '') {
   node.className = className;
   return node;
 }
+
+function say(text, isError = false) {
+  status.textContent = text;
+  status.classList.toggle('error', isError);
+}
+
+const colorOf = (item) => (colors.has(item.course) ? `c${colors.get(item.course)}` : '');
 
 async function save(item, box) {
   const done = box.checked;
@@ -27,14 +35,14 @@ async function save(item, box) {
     showMonth();
   } catch {
     box.checked = !done;
-    status.textContent = `Could not save "${item.title}". Check your connection and try again.`;
+    say(`Could not save "${item.title}". Check your connection and try again.`, true);
   }
   box.disabled = false;
 }
 
 // A ticked item stays in place until the next refresh, so a wrong tap is easy to undo.
-function row(item) {
-  const node = element('li');
+function row(item, sameDay) {
+  const node = element('li', '', colorOf(item));
   const label = element('label');
   const box = element('input');
   box.type = 'checkbox';
@@ -44,16 +52,17 @@ function row(item) {
   label.append(box);
   const title = element(item.url?.startsWith('https://') ? 'a' : 'span', item.title, 'title');
   if (title.tagName === 'A') title.href = item.url;
-  const course = [item.kind === 'exam' && 'Exam', item.course].filter(Boolean).join(' · ');
   const text = element('div');
-  text.append(element('p', course, `course ${item.kind}`), title, element('p', details(item), 'when'));
+  if (item.course) text.append(element('span', item.course, 'tag'));
+  if (item.kind === 'exam') text.append(element('span', 'Exam', 'tag exam'));
+  text.append(title, element('p', details(item, sameDay), 'when'));
   node.append(label, text);
   return node;
 }
 
-function rows(items) {
+function rows(items, sameDay = false) {
   const node = element('ul');
-  node.append(...items.map(row));
+  node.append(...items.map((item) => row(item, sameDay)));
   return node;
 }
 
@@ -62,7 +71,7 @@ function section([name, items]) {
   // Done items stay folded away.
   const node = element(name === 'done' ? 'details' : 'section', '', name);
   node.append(element(name === 'done' ? 'summary' : 'h2', HEADINGS[name]));
-  node.append(items.length ? rows(items) : element('p', EMPTY[name], 'empty'));
+  node.append(items.length ? rows(items, name === 'today') : element('p', EMPTY[name], 'empty'));
   return [node];
 }
 
@@ -70,14 +79,15 @@ const showList = () => list.replaceChildren(...Object.entries(group(items)).flat
 
 function dayButton(day, due) {
   if (!day) return element('span');
-  const node = element('button', String(Number(day.slice(8))));
+  const node = element('button');
+  node.append(element('span', String(Number(day.slice(8))), 'number'));
   const open = due.filter((item) => !item.done).length;
   node.dataset.day = day;
   node.ariaPressed = String(day === selected);
   node.ariaLabel = `${when(day)}${due.length ? `, ${open} to do, ${due.length - open} done` : ''}`;
   if (day === todayIn()) node.ariaCurrent = 'date';
   const marks = element('span', '', 'marks');
-  marks.append(...due.slice(0, 4).map((item) => element('i', '', item.done ? 'done' : item.kind)));
+  marks.append(...due.slice(0, 4).map((item) => element('i', '', `${colorOf(item)} ${item.kind} ${item.done ? 'done' : ''}`)));
   node.append(marks);
   node.addEventListener('click', () => {
     selected = day;
@@ -100,7 +110,7 @@ function showCalendar() {
   const due = byDay(items)[selected] ?? [];
   $('#day').replaceChildren(
     element('h2', when(selected)),
-    due.length ? rows(due) : element('p', 'Nothing due this day.', 'empty'),
+    due.length ? rows(due, true) : element('p', 'Nothing due this day.', 'empty'),
   );
 }
 
@@ -111,6 +121,8 @@ function changeMonth(by) {
 }
 
 function show() {
+  $('#today').textContent = new Date(todayIn())
+    .toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
   showList();
   showCalendar();
 }
@@ -131,11 +143,12 @@ async function load() {
     const data = await response.json();
     const { sync } = data;
     items = data.items;
+    colors = classColors(items);
     show();
-    status.textContent = (sync?.last_success ? `Canvas updated ${ago(sync.last_success)}` : 'Canvas has not updated yet')
-      + (sync?.error ? ' · the last check failed' : '');
+    say((sync?.last_success ? `Canvas updated ${ago(sync.last_success)}` : 'Canvas has not updated yet')
+      + (sync?.error ? ' · the last check failed' : ''), Boolean(sync?.error));
   } catch {
-    status.textContent = 'Could not load the latest list. Check your connection.';
+    say('Could not load the latest list. Check your connection.', true);
   }
 }
 

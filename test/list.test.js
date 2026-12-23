@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ago, byDay, details, group, monthDays, moveMonth, todayIn } from '../public/list.js';
+import { ago, byDay, classColors, details, group, monthDays, moveMonth, todayIn } from '../public/list.js';
 
 // 10 PM on Sep 10 in Austin, already Sep 11 in UTC.
 const NOW = new Date('2026-09-11T03:00:00Z');
@@ -52,6 +52,19 @@ test('details show the Austin date, a moved date and an unconfirmed exam time', 
     'Thu, Sep 10, 11:59 PM · moved from Wed, Sep 9');
   assert.equal(text(item('c', '2026-12-10T21:00:00Z', { kind: 'exam', time_confirmed: 0 })),
     'Thu, Dec 10, 3:00 PM · time not confirmed');
+});
+
+test('under a heading that already names the day, details show only the time', () => {
+  assert.equal(details(item('a', '2026-09-11'), true), 'No set time');
+  assert.equal(details(item('b', '2026-09-11T04:59:00Z', { previous_due: '2026-09-09' }), true).replace(/\u202f/g, ' '),
+    '11:59 PM · moved from Wed, Sep 9');
+});
+
+test('each class gets its own color, and a new class does not change the others', () => {
+  const of = (...courses) => classColors(courses.map((course) => item('x', '2026-09-11', { course })));
+  assert.deepEqual([...of('B', 'A', 'B', null)], [['B', 0], ['A', 1]]);
+  assert.deepEqual([...of('B', 'A', 'C')], [['B', 0], ['A', 1], ['C', 2]]);
+  assert.equal(of(...'ABCDEFGH').get('H'), 0);
 });
 
 test('the last update is shown in plain words', () => {
