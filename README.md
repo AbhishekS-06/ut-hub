@@ -2,7 +2,7 @@
 
 One place for all of my school work at UT Austin: assignments, exams, Texas Convergent meetings and work shifts.
 
-**Status:** the Canvas sync runs online every 30 minutes and sign-in is built. The Today list is next.
+**Status:** the Canvas sync runs online every 30 minutes and sign-in and the Today list are built. Tapping items done is next.
 
 **Main rule:** set it up once, then it runs in the background. It must not depend on my laptop being on or on being logged in to Canvas.
 
