@@ -27,7 +27,20 @@ const signInPage = (error = '') => page(`<form method="post" action="/sign-in">
 </form>`, 401);
 
 const LIST = `<p id="status" role="status">Loading…</p>
-<main id="list"></main>
+<nav><button id="show-list" aria-pressed="true">List</button><button id="show-calendar" aria-pressed="false">Calendar</button></nav>
+<main>
+  <div id="list"></div>
+  <div id="calendar" hidden>
+    <div class="month">
+      <button id="previous" aria-label="Previous month">‹</button>
+      <h2 id="month" aria-live="polite"></h2>
+      <button id="next" aria-label="Next month">›</button>
+    </div>
+    <div class="grid weekdays" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+    <div id="days" class="grid"></div>
+    <section id="day"></section>
+  </div>
+</main>
 <script type="module" src="/app.js"></script>`;
 
 export default {

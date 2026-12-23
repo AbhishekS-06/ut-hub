@@ -5,8 +5,32 @@ const isoDay = new Intl.DateTimeFormat('en-CA', { timeZone: ZONE, year: 'numeric
 const hasTime = (due) => due.includes('T');
 const dayOf = (due) => (hasTime(due) ? isoDay.format(new Date(due)) : due);
 
+export const todayIn = (now = new Date()) => isoDay.format(now);
+
+export function byDay(items) {
+  const days = {};
+  for (const item of items) (days[dayOf(item.due)] ??= []).push(item);
+  return days;
+}
+
+export function moveMonth(month, by) {
+  const date = new Date(`${month}-01`);
+  date.setUTCMonth(date.getUTCMonth() + by);
+  return date.toISOString().slice(0, 7);
+}
+
+// Days of a month like "2026-12", with a null for each blank square before the 1st. Weeks start on Sunday.
+export function monthDays(month) {
+  const first = new Date(`${month}-01`);
+  const count = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  return [
+    ...Array(first.getUTCDay()).fill(null),
+    ...Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`),
+  ];
+}
+
 export function group(items, now = new Date()) {
-  const today = isoDay.format(now);
+  const today = todayIn(now);
   const end = new Date(`${today}T00:00:00Z`);
   end.setUTCDate(end.getUTCDate() + 7);
   const lastDay = end.toISOString().slice(0, 10);
@@ -27,7 +51,7 @@ export function group(items, now = new Date()) {
 }
 
 // A date with no time is a plain calendar day, so it must not shift between time zones.
-const when = (due) => (hasTime(due)
+export const when = (due) => (hasTime(due)
   ? new Date(due).toLocaleString('en-US', { ...DAY, hour: 'numeric', minute: '2-digit', timeZone: ZONE })
   : new Date(due).toLocaleDateString('en-US', { ...DAY, timeZone: 'UTC' }));
 

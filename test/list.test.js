@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ago, details, group } from '../public/list.js';
+import { ago, byDay, details, group, monthDays, moveMonth, todayIn } from '../public/list.js';
 
 // 10 PM on Sep 10 in Austin, already Sep 11 in UTC.
 const NOW = new Date('2026-09-11T03:00:00Z');
@@ -58,4 +58,24 @@ test('the last update is shown in plain words', () => {
   const before = (minutes) => ago(new Date(NOW - minutes * 60_000).toISOString(), NOW);
   assert.deepEqual([0, 12, 60, 60 * 47, 60 * 48].map(before),
     ['just now', '12 min ago', '1 hr ago', '47 hr ago', '2 days ago']);
+});
+
+test('a month starts on the right weekday and has every day', () => {
+  const december = monthDays('2026-12'); // Dec 1, 2026 is a Tuesday
+  assert.deepEqual(december.slice(0, 3), [null, null, '2026-12-01']);
+  assert.equal(december.at(-1), '2026-12-31');
+  assert.equal(monthDays('2026-02')[0], '2026-02-01'); // a Sunday
+  assert.equal(monthDays('2028-02').at(-1), '2028-02-29');
+});
+
+test('moving between months crosses the year', () => {
+  assert.equal(moveMonth('2026-12', 1), '2027-01');
+  assert.equal(moveMonth('2027-01', -1), '2026-12');
+});
+
+test('the calendar puts items, done ones too, on their Austin day', () => {
+  const days = byDay([item('tonight', '2026-09-11T04:59:00Z'), item('no time', '2026-09-10', { done: 1 }), item('next', '2026-09-11')]);
+  assert.deepEqual(days['2026-09-10'].map((i) => i.title), ['tonight', 'no time']);
+  assert.deepEqual(days['2026-09-11'].map((i) => i.title), ['next']);
+  assert.equal(todayIn(NOW), '2026-09-10');
 });

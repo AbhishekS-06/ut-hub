@@ -1,9 +1,13 @@
-import { ago, details, group } from './list.js';
+import { ago, byDay, details, group, monthDays, moveMonth, todayIn, when } from './list.js';
 
 const HEADINGS = { overdue: 'Overdue', today: 'Today', week: 'Next 7 days', done: 'Done' };
 const EMPTY = { today: 'Nothing due today.', week: 'Nothing due in the next 7 days.' };
-const list = document.querySelector('#list');
-const status = document.querySelector('#status');
+const $ = (selector) => document.querySelector(selector);
+const list = $('#list');
+const status = $('#status');
+
+let items = [];
+let selected = todayIn();
 
 function element(tag, text = '', className = '') {
   const node = document.createElement(tag);
@@ -19,6 +23,8 @@ async function save(item, box) {
     const response = await fetch('/api/done', { method: 'POST', body: JSON.stringify({ id: item.id, done }) });
     if (response.status === 401) return location.reload();
     if (!response.ok) throw new Error();
+    item.done = Number(done);
+    showMonth();
   } catch {
     box.checked = !done;
     status.textContent = `Could not save "${item.title}". Check your connection and try again.`;
@@ -45,17 +51,76 @@ function row(item) {
   return node;
 }
 
+function rows(items) {
+  const node = element('ul');
+  node.append(...items.map(row));
+  return node;
+}
+
 function section([name, items]) {
   if (!items.length && !EMPTY[name]) return [];
   // Done items stay folded away.
   const node = element(name === 'done' ? 'details' : 'section', '', name);
   node.append(element(name === 'done' ? 'summary' : 'h2', HEADINGS[name]));
-  if (items.length) {
-    const rows = element('ul');
-    rows.append(...items.map(row));
-    node.append(rows);
-  } else node.append(element('p', EMPTY[name], 'empty'));
+  node.append(items.length ? rows(items) : element('p', EMPTY[name], 'empty'));
   return [node];
+}
+
+const showList = () => list.replaceChildren(...Object.entries(group(items)).flatMap(section));
+
+function dayButton(day, due) {
+  if (!day) return element('span');
+  const node = element('button', String(Number(day.slice(8))));
+  const open = due.filter((item) => !item.done).length;
+  node.dataset.day = day;
+  node.ariaPressed = String(day === selected);
+  node.ariaLabel = `${when(day)}${due.length ? `, ${open} to do, ${due.length - open} done` : ''}`;
+  if (day === todayIn()) node.ariaCurrent = 'date';
+  const marks = element('span', '', 'marks');
+  marks.append(...due.slice(0, 4).map((item) => element('i', '', item.done ? 'done' : item.kind)));
+  node.append(marks);
+  node.addEventListener('click', () => {
+    selected = day;
+    showCalendar();
+    $(`[data-day="${day}"]`).focus();
+  });
+  return node;
+}
+
+function showMonth() {
+  const month = selected.slice(0, 7);
+  const days = byDay(items);
+  $('#month').textContent = new Date(`${month}-01`)
+    .toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  $('#days').replaceChildren(...monthDays(month).map((day) => dayButton(day, days[day] ?? [])));
+}
+
+function showCalendar() {
+  showMonth();
+  const due = byDay(items)[selected] ?? [];
+  $('#day').replaceChildren(
+    element('h2', when(selected)),
+    due.length ? rows(due) : element('p', 'Nothing due this day.', 'empty'),
+  );
+}
+
+function changeMonth(by) {
+  const month = moveMonth(selected.slice(0, 7), by);
+  selected = todayIn().startsWith(month) ? todayIn() : `${month}-01`;
+  showCalendar();
+}
+
+function show() {
+  showList();
+  showCalendar();
+}
+
+function openView(name) {
+  for (const view of ['list', 'calendar']) {
+    $(`#${view}`).hidden = view !== name;
+    $(`#show-${view}`).ariaPressed = String(view === name);
+  }
+  show();
 }
 
 async function load() {
@@ -63,8 +128,10 @@ async function load() {
     const response = await fetch('/api/items');
     if (response.status === 401) return location.reload();
     if (!response.ok) throw new Error();
-    const { items, sync } = await response.json();
-    list.replaceChildren(...Object.entries(group(items)).flatMap(section));
+    const data = await response.json();
+    const { sync } = data;
+    items = data.items;
+    show();
     status.textContent = (sync?.last_success ? `Canvas updated ${ago(sync.last_success)}` : 'Canvas has not updated yet')
       + (sync?.error ? ' · the last check failed' : '');
   } catch {
@@ -72,6 +139,10 @@ async function load() {
   }
 }
 
+$('#show-list').addEventListener('click', () => openView('list'));
+$('#show-calendar').addEventListener('click', () => openView('calendar'));
+$('#previous').addEventListener('click', () => changeMonth(-1));
+$('#next').addEventListener('click', () => changeMonth(1));
 load();
 // A home screen app stays open in the background, so refresh when it comes back.
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
