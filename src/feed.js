@@ -1,0 +1,31 @@
+const unescape = (text) => text.replace(/\\([\\,;nN])/g, (_, c) => (c === 'n' || c === 'N' ? '\n' : c));
+
+function parseDate(value) {
+  const m = /^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)Z)?$/.exec(value ?? '');
+  if (!m) throw new Error('Feed has an unknown date format');
+  const day = `${m[1]}-${m[2]}-${m[3]}`;
+  return m[4] ? `${day}T${m[4]}:${m[5]}:${m[6]}Z` : day;
+}
+
+function toItem(block) {
+  const get = (name) => new RegExp(`^${name}(?:;[^:\\n]*)?:(.*)$`, 'm').exec(block)?.[1].trim();
+  const id = get('UID');
+  if (!id) throw new Error('Feed has an item with no ID');
+  const [, title, course] = /^(.*?)(?:\s*\[([^\]]*)\])?$/s.exec(unescape(get('SUMMARY') ?? ''));
+  const isAssignment = id.startsWith('event-assignment');
+  const due = parseDate(get('DTSTART'));
+
+  return {
+    id,
+    course: course ?? null,
+    title,
+    kind: isAssignment ? 'assignment' : 'event',
+    due,
+    url: get('URL') ?? null,
+  };
+}
+
+export function parseFeed(text) {
+  const unfolded = text.replace(/\r?\n[ \t]/g, '').replace(/\r\n/g, '\n');
+  return unfolded.split('BEGIN:VEVENT\n').slice(1).map(toItem);
+}
