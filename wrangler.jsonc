@@ -9,6 +9,6 @@
   "triggers": { "crons": ["*/30 * * * *"] },
   "observability": { "enabled": true },
   "d1_databases": [
-    { "binding": "DB", "database_name": "ut-hub", "database_id": "local" }
+    { "binding": "DB", "database_name": "ut-hub", "database_id": "c755c417-1636-443c-81ae-3b09363c2249" }
   ]
 }
