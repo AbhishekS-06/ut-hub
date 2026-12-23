@@ -1,0 +1,37 @@
+import { test, before, beforeEach, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { getPlatformProxy } from 'wrangler';
+import { syncFeed } from '../src/sync.js';
+
+const URL = 'https://canvas.example/secret-token.ics';
+const feed = (...items) => ['BEGIN:VCALENDAR', ...items.flatMap(([id, due, title]) => [
+  'BEGIN:VEVENT', `UID:event-assignment-${id}`, `DTSTART:${due}`, `SUMMARY:${title} [ABC 101]`, 'END:VEVENT',
+]), 'END:VCALENDAR'].join('\r\n');
+const replies = (body, status = 200) => async () => new Response(body, { status });
+
+let proxy, db;
+before(async () => {
+  proxy = await getPlatformProxy({ persist: false });
+  db = proxy.env.DB;
+  const sql = readFileSync(new globalThis.URL('../migrations/0001_init.sql', import.meta.url), 'utf8');
+  await db.batch(sql.split(';').filter((s) => s.trim()).map((s) => db.prepare(s)));
+});
+beforeEach(() => db.batch([db.prepare('DELETE FROM items'), db.prepare('DELETE FROM sync_state')]));
+after(() => proxy.dispose());
+
+const items = async () => (await db.prepare('SELECT * FROM items ORDER BY id').all()).results;
+const state = () => db.prepare("SELECT * FROM sync_state WHERE source = 'canvas'").first();
+
+test('saves items and records the successful sync', async () => {
+  await syncFeed(db, URL, 'T1', replies(feed([1, '20260904', 'HW 1'], [2, '20260911', 'HW 2'])));
+  assert.deepEqual((await items()).map((i) => [i.title, i.due, i.done]), [['HW 1', '2026-09-04', 0], ['HW 2', '2026-09-11', 0]]);
+  assert.deepEqual(await state(), { source: 'canvas', last_attempt: 'T1', last_success: 'T1', error: null });
+});
+
+test('a sync never undoes "done" and never deletes an item', async () => {
+  await syncFeed(db, URL, 'T1', replies(feed([1, '20260904', 'HW 1'], [2, '20260911', 'HW 2'])));
+  await db.prepare('UPDATE items SET done = 1').run();
+  await syncFeed(db, URL, 'T2', replies(feed([1, '20260904', 'HW 1'])));
+  assert.deepEqual((await items()).map((i) => [i.done, i.last_seen]), [[1, 'T2'], [1, 'T1']]);
+});
