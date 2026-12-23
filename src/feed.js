@@ -25,7 +25,11 @@ function toItem(block) {
   };
 }
 
+// Throws on anything unexpected so the caller keeps its last good data.
 export function parseFeed(text) {
+  if (!/^\s*BEGIN:VCALENDAR/.test(text) || !/END:VCALENDAR\s*$/.test(text)) {
+    throw new Error('Feed is not a complete calendar');
+  }
   const unfolded = text.replace(/\r?\n[ \t]/g, '').replace(/\r\n/g, '\n');
   return unfolded.split('BEGIN:VEVENT\n').slice(1).map(toItem);
 }

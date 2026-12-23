@@ -36,3 +36,12 @@ test('folded lines and escaped characters are restored', () => {
 test('an empty calendar is valid', () => {
   assert.deepEqual(parseFeed(feed()), []);
 });
+
+test('a login page, cut-off feed or unknown date is an error, so old data is kept', () => {
+  assert.throws(() => parseFeed('<html>Log in</html>'), /not a complete calendar/);
+  assert.throws(() => parseFeed('BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\n'), /not a complete calendar/);
+  assert.throws(
+    () => parseFeed(feed(event('UID:x', 'DTSTART;TZID=America/Chicago:20261201T090000', 'SUMMARY:A [B]'))),
+    /unknown date/,
+  );
+});
