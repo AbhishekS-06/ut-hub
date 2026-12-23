@@ -6,3 +6,11 @@ export async function listItems(db) {
   ]);
   return { items: items.results, sync: sync.results[0] ?? null };
 }
+
+// Returns the HTTP status that describes what happened.
+export async function setDone(db, request) {
+  const { id, done } = (await request.json().catch(() => null)) ?? {};
+  if (typeof id !== 'string' || typeof done !== 'boolean') return 400;
+  const { meta } = await db.prepare('UPDATE items SET done = ?2 WHERE id = ?1').bind(id, Number(done)).run();
+  return meta.changes ? 204 : 404;
+}

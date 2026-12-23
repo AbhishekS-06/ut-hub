@@ -11,9 +11,12 @@ export function group(items, now = new Date()) {
   end.setUTCDate(end.getUTCDate() + 7);
   const lastDay = end.toISOString().slice(0, 10);
 
-  const groups = { overdue: [], today: [], week: [] };
+  const groups = { overdue: [], today: [], week: [], done: [] };
   for (const item of items) {
-    if (item.done) continue;
+    if (item.done) {
+      groups.done.unshift(item);
+      continue;
+    }
     const day = dayOf(item.due);
     const late = day < today || (hasTime(item.due) && new Date(item.due) < now);
     if (late && item.kind === 'assignment') groups.overdue.push(item);

@@ -14,7 +14,7 @@ test('days follow Austin time, not UTC', () => {
     item('tonight', '2026-09-11T04:59:00Z'),
     item('today, no time', '2026-09-10'),
     item('tomorrow', '2026-09-11'),
-  ]), { overdue: [], today: ['tonight', 'today, no time'], week: ['tomorrow'] });
+  ]), { overdue: [], today: ['tonight', 'today, no time'], week: ['tomorrow'], done: [] });
 });
 
 test('work is overdue once its time passes, or the day after when it has no time', () => {
@@ -22,7 +22,7 @@ test('work is overdue once its time passes, or the day after when it has no time
     item('yesterday', '2026-09-09'),
     item('an hour ago', '2026-09-11T02:00:00Z'),
     item('today', '2026-09-10'),
-  ]), { overdue: ['yesterday', 'an hour ago'], today: ['today'], week: [] });
+  ]), { overdue: ['yesterday', 'an hour ago'], today: ['today'], week: [], done: [] });
 });
 
 test('exams and events stay for their whole day and are never overdue', () => {
@@ -30,7 +30,7 @@ test('exams and events stay for their whole day and are never overdue', () => {
     item('old exam', '2026-09-09', { kind: 'exam' }),
     item('exam', '2026-09-10T15:00:00Z', { kind: 'exam' }),
     item('meeting', '2026-09-10T15:00:00Z', { kind: 'event' }),
-  ]), { overdue: [], today: ['exam', 'meeting'], week: [] });
+  ]), { overdue: [], today: ['exam', 'meeting'], week: [], done: [] });
 });
 
 test('the week is the next 7 days, across a month and a clock change', () => {
@@ -39,8 +39,10 @@ test('the week is the next 7 days, across a month and a clock change', () => {
   ], new Date('2026-10-29T17:00:00Z')).week, ['day 7']);
 });
 
-test('done items are hidden', () => {
-  assert.deepEqual(titles([item('done', '2026-09-09', { done: 1 })]), { overdue: [], today: [], week: [] });
+test('done items leave the other groups and are listed newest first', () => {
+  assert.deepEqual(titles([
+    item('older', '2026-09-09', { done: 1 }), item('newer', '2026-09-11', { done: 1 }), item('open', '2026-09-11'),
+  ]), { overdue: [], today: [], week: ['open'], done: ['newer', 'older'] });
 });
 
 test('details show the Austin date, a moved date and an unconfirmed exam time', () => {

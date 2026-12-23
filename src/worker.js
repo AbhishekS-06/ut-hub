@@ -1,5 +1,5 @@
 import { isSignedIn, signIn } from './auth.js';
-import { listItems } from './items.js';
+import { listItems, setDone } from './items.js';
 import { syncFeed } from './sync.js';
 
 const HEADERS = {
@@ -32,15 +32,19 @@ const LIST = `<p id="status" role="status">Loading…</p>
 
 export default {
   async fetch(request, env) {
-    if (request.method === 'POST' && new URL(request.url).pathname === '/sign-in') {
+    const { pathname } = new URL(request.url);
+    if (request.method === 'POST' && pathname === '/sign-in') {
       const cookie = await signIn(request, env.SIGN_IN_CODE);
       if (!cookie) return signInPage('That password is not right.');
       return new Response(null, { status: 303, headers: { Location: '/', 'Set-Cookie': cookie } });
     }
     // Everything below this line is private.
     if (!(await isSignedIn(request, env.SIGN_IN_CODE))) return signInPage();
-    if (new URL(request.url).pathname === '/api/items') {
+    if (pathname === '/api/items') {
       return Response.json(await listItems(env.DB), { headers: { 'Cache-Control': 'no-store' } });
+    }
+    if (request.method === 'POST' && pathname === '/api/done') {
+      return new Response(null, { status: await setDone(env.DB, request) });
     }
     return page(LIST);
   },

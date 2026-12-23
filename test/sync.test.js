@@ -94,3 +94,25 @@ test('the app gets the list in date order without office hours, and when it was 
   assert.equal(refused.status, 401);
   assert.doesNotMatch(await refused.text(), /HW 1/);
 });
+
+test('an item can be marked done and undone, but only when signed in and only with a valid request', async () => {
+  const env = { DB: db, SIGN_IN_CODE: 'a-made-up-code-for-tests-only-0123456789' };
+  const post = (body, cookie = env.SIGN_IN_CODE) => worker.fetch(new Request('https://hub.example/api/done', {
+    method: 'POST', headers: { Cookie: `__Host-code=${cookie}` }, body: typeof body === 'string' ? body : JSON.stringify(body),
+  }), env);
+  const done = async () => (await items()).map((i) => i.done);
+  await syncFeed(db, URL, 'T1', replies(feed([1, '20260904', 'HW 1'], [2, '20260911', 'HW 2'])));
+  const id = 'event-assignment-1';
+
+  assert.equal((await post({ id, done: true }, 'wrong')).status, 401);
+  for (const bad of ['not json', 'null', { id }, { id, done: 'yes' }, { id: 5, done: true }]) {
+    assert.equal((await post(bad)).status, 400);
+  }
+  assert.equal((await post({ id: 'unknown', done: true })).status, 404);
+  assert.deepEqual(await done(), [0, 0]);
+
+  assert.equal((await post({ id, done: true })).status, 204);
+  assert.deepEqual(await done(), [1, 0]);
+  assert.equal((await post({ id, done: false })).status, 204);
+  assert.deepEqual(await done(), [0, 0]);
+});
