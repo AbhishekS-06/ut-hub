@@ -2,7 +2,7 @@
 
 One place for all of my school work at UT Austin: assignments, exams, Texas Convergent meetings and work shifts.
 
-**Status:** plan agreed, starting on the Canvas sync.
+**Status:** the Canvas sync runs online every 30 minutes. Sign-in and the Today list are next.
 
 **Main rule:** set it up once, then it runs in the background. It must not depend on my laptop being on or on being logged in to Canvas.
 
@@ -45,8 +45,11 @@ The extension is only ever a bonus. Everything else must work without it.
 - Syllabi do not always give exam dates, but often say how many exams to expect.
 - The feed only went back about 30 days, so the app must save its own history.
 
+## Checked on the live sync (2026-12-22)
+- Two measured syncs used 1 to 3 ms of Cloudflare's free 10 ms limit.
+- Canvas refuses requests that do not send a User-Agent.
+
 ## Not tested yet
-- Whether a sync fits Cloudflare's free limit of 10 ms of processing time.
 - How quickly a changed date appears in the feed.
 - Whether announcement feeds work without a login.
 
