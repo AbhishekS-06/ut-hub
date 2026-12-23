@@ -61,3 +61,12 @@ test('a failed sync keeps the data and last success, and never records the priva
   }
   assert.equal((await items()).length, 1);
 });
+
+test('tells Canvas which program is asking, because it refuses requests that do not', async () => {
+  let headers;
+  await syncFeed(db, URL, 'T1', async (_url, options) => {
+    headers = new Headers(options.headers);
+    return new Response(feed([1, '20260904', 'HW 1']));
+  });
+  assert.ok(headers.get('User-Agent'));
+});

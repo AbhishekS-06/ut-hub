@@ -23,7 +23,11 @@ const SAVE_FAILURE = `
 async function download(url, fetcher) {
   let response;
   try {
-    response = await fetcher(url, { signal: AbortSignal.timeout(30_000) });
+    response = await fetcher(url, {
+      // Canvas answers 403 to requests with no User-Agent, and Workers send none by default.
+      headers: { 'User-Agent': 'calendar-sync/1.0' },
+      signal: AbortSignal.timeout(30_000),
+    });
   } catch {
     // The original error can contain the private link.
     throw new Error('Could not reach Canvas');
