@@ -18,6 +18,7 @@ test('date-only assignment keeps just the day', () => {
     title: 'HW #1',
     kind: 'assignment',
     due: '2026-09-04',
+    timeConfirmed: true,
     url: 'https://canvas.example/calendar#assignment_1',
   });
 });
@@ -31,6 +32,15 @@ test('folded lines and escaped characters are restored', () => {
   )));
   assert.equal(item.title, 'Essay, part one; draft');
   assert.equal(item.due, '2026-10-01T17:15:00Z');
+});
+
+test('exam time is confirmed only when it comes from a calendar event', () => {
+  const [due, scheduled] = parseFeed(feed(
+    event('UID:event-assignment-3', 'DTSTART:20261210T210000Z', 'SUMMARY:Final Exam [ABC 101]'),
+    event('UID:event-calendar-event-4', 'DTSTART:20261211T010000Z', 'SUMMARY:Test 2 [ABC 102]'),
+  ));
+  assert.deepEqual([due.kind, due.timeConfirmed], ['exam', false]);
+  assert.deepEqual([scheduled.kind, scheduled.timeConfirmed], ['exam', true]);
 });
 
 test('office hours before an exam are not an exam', () => {

@@ -27,6 +27,8 @@ function toItem(block) {
     title,
     kind,
     due,
+    // Canvas often gives an exam's end as its "due" time.
+    timeConfirmed: !(kind === 'exam' && isAssignment),
     url: get('URL') ?? null,
   };
 }
